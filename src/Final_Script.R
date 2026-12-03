@@ -1,6 +1,9 @@
 library(tidyverse)
 library(dplyr)
 library(tidymodels)
+library(discrim)
+library(naivebayes)
+library(rpart)
 
 test_data <- read_csv("Data/test.csv")
 train_data <- read_csv("Data/train.csv")
@@ -70,12 +73,6 @@ print(lr_accuracy)
 # END MODELING LOGIC: LOGISTIC REGRESSION
 # ==============================================================================
 
-<<<<<<< HEAD
-=======
-
-
-library(discrim)
-library(naivebayes)
 
 # ==============================================================================
 # START MODELING LOGIC: NAIVE BAYES
@@ -107,4 +104,36 @@ print(nb_accuracy)
 # ==============================================================================
 # END MODELING LOGIC: NAIVE BAYES
 # ==============================================================================
->>>>>>> a69f2b78dd2d70030168bcb952037ee4bee3213b
+
+
+# ==============================================================================
+# START MODELING LOGIC: DECISION TREE
+# ==============================================================================
+
+dt_recipe <- recipe(
+  Personality ~ Time_spent_Alone + Social_event_attendance +
+    Going_outside + Friends_circle_size + Post_frequency +
+    Stage_fear + Drained_after_socializing,
+  data = train_set
+)
+
+dt_model <- decision_tree(cost_complexity = 0.01, tree_depth = 5, min_n = 20) %>%
+  set_engine("rpart") %>%
+  set_mode("classification")
+
+dt_wf <- workflow() %>%
+  add_recipe(dt_recipe) %>%
+  add_model(dt_model)
+
+set.seed(42)
+dt_fit <- fit(dt_wf, data = train_set)
+
+dt_predictions <- predict(dt_fit, new_data = valid_set, type = "class")
+dt_results <- bind_cols(valid_set, dt_predictions)
+
+dt_accuracy <- yardstick::accuracy(dt_results, truth = Personality, estimate = .pred_class)
+print(dt_accuracy)
+
+# ==============================================================================
+# END MODELING LOGIC: DECISION TREE
+# ==============================================================================
